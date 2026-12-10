@@ -89,9 +89,9 @@ npm run compile      # bin/shirabe
 npm run skill        # after editing skills/shirabe/SKILL.md
 ```
 
-A release is a tag `v<version>` that matches `package.json`. CI builds and publishes the binaries; then
-publish to npm with `npm publish`, and update the tap with
-`scripts/homebrew-formula.sh <version> > ../homebrew-tap/Formula/shirabe.rb`.
+A release is a tag `v<version>` that matches `package.json`. CI builds and publishes the binaries,
+the [tap](https://github.com/lostcoords/homebrew-tap) picks the release up within 15 minutes through
+`scripts/homebrew-formula.sh`, and `npm publish` puts it on npm.
 
 ## License
 

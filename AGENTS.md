@@ -11,4 +11,4 @@ TypeScript that must run unchanged on Node and on kvik (QuickJS), which compiles
   use them. A file the program reads at run time is not in the binary: generate a module instead, as
   `npm run skill` does for `skills/shirabe/SKILL.md`.
 - `npm run check` runs the types and both test runs. Every behaviour change gets a test in `test/`.
-- Releases: bump `package.json`, tag `v<version>`, then `npm publish` and the tap formula (README).
+- Releases: bump `package.json`, tag `v<version>`, then `npm publish`. The tap updates itself (README).

@@ -40,7 +40,6 @@ cat <<RUBY
 class Shirabe < Formula
   desc "Look up Japanese words and kanji with the Shirabe dictionary from the terminal"
   homepage "https://github.com/lostcoords/shirabe-cli"
-  version "$version"
   license "MIT"
 
   on_macos do

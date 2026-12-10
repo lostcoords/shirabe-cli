@@ -1,6 +1,6 @@
 {
   "name": "@shirabe-org/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Look up Japanese words and kanji, and split Japanese text into words, with the Shirabe dictionary from a terminal or a coding agent.",
   "license": "MIT",
   "repository": {

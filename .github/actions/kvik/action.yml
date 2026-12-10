@@ -1,5 +1,5 @@
 name: kvik
-description: Put the kvik that .kvik-revision names on PATH, built from source once per revision and runner.
+description: Put the kvik that .kvik-revision names on PATH, built from source once per revision and runner image, since a build links the glibc of its image.
 runs:
   using: composite
   steps:
@@ -10,7 +10,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.kvik/bin
-        key: kvik-${{ steps.revision.outputs.sha }}-${{ runner.os }}-${{ runner.arch }}
+        key: kvik-${{ steps.revision.outputs.sha }}-${{ env.ImageOS }}-${{ runner.arch }}
     - if: steps.cache.outputs.cache-hit != 'true'
       uses: actions/checkout@v7
       with:

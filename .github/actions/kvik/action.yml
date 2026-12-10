@@ -1,0 +1,32 @@
+name: kvik
+description: Put the kvik that .kvik-revision names on PATH, built from source once per revision and runner.
+runs:
+  using: composite
+  steps:
+    - id: revision
+      shell: bash
+      run: echo "sha=$(cat .kvik-revision)" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.kvik/bin
+        key: kvik-${{ steps.revision.outputs.sha }}-${{ runner.os }}-${{ runner.arch }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/checkout@v7
+      with:
+        repository: lostcoords/kvik
+        ref: ${{ steps.revision.outputs.sha }}
+        path: .kvik-source
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: .kvik-source
+      run: |
+        rustup toolchain install "$(sed -n 's/^rust = { version = "\([^"]*\)".*/\1/p' .mise.toml)" --profile minimal
+        rustup override set "$(sed -n 's/^rust = { version = "\([^"]*\)".*/\1/p' .mise.toml)"
+        cargo build --release --locked -p kvik-cli
+        mkdir -p ~/.kvik/bin
+        cp target/release/kvik ~/.kvik/bin/
+    - shell: bash
+      run: |
+        echo "$HOME/.kvik/bin" >> "$GITHUB_PATH"
+        rm -rf .kvik-source

@@ -1,0 +1,68 @@
+name: Release
+
+# A tag v<version> builds the binary on each platform kvik ships, and publishes
+# them with SHA256SUMS as the GitHub release of that tag.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-22.04
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-22.04-arm
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+          - target: aarch64-apple-darwin
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: The tag names the package version
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - uses: ./.github/actions/kvik
+      - run: kvik test test/
+      - run: npm run compile
+      - name: Package
+        run: |
+          test "$(bin/shirabe --version)" = "shirabe ${GITHUB_REF_NAME#v}"
+          mkdir package
+          cp bin/shirabe README.md MIT-LICENSE package/
+          tar -czf "shirabe-${{ matrix.target }}.tar.gz" -C package .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shirabe-${{ matrix.target }}
+          path: shirabe-${{ matrix.target }}.tar.gz
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: shirabe-*
+          merge-multiple: true
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/SHA256SUMS --title "$GITHUB_REF_NAME" --generate-notes

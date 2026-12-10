@@ -1,0 +1,41 @@
+{
+  "name": "@shirabe-org/cli",
+  "version": "0.1.0",
+  "description": "Look up Japanese words and kanji, and split Japanese text into words, with the Shirabe dictionary from a terminal or a coding agent.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lostcoords/shirabe-cli.git"
+  },
+  "homepage": "https://shirabe.org/docs",
+  "keywords": ["japanese", "dictionary", "kanji", "jmdict", "cli", "agent"],
+  "type": "module",
+  "bin": {
+    "shirabe": "dist/src/main.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "MIT-LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/src/main.js",
+    "skill": "node scripts/skill.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'test/*.test.ts'",
+    "test:kvik": "kvik test test/",
+    "compile": "kvik compile --output bin/shirabe src/main.ts",
+    "check": "npm run typecheck && npm test && npm run test:kvik",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@shirabe-org/api": "0.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "6.0.3"
+  }
+}

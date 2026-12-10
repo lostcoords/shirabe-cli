@@ -1,0 +1,28 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - uses: ./.github/actions/kvik
+      - run: kvik test test/
+      - run: npm run build && node dist/src/main.js --version
+      - run: npm run compile && bin/shirabe --version
+      - run: shellcheck -s sh scripts/*.sh

@@ -1,16 +1,21 @@
 name: kvik
-description: Put the kvik that .kvik-revision names on PATH, built from source once per revision and runner image, since a build links the glibc of its image.
+description: Put the kvik that .kvik-revision names on PATH, built from source once per revision and platform. On Linux it builds in a manylinux_2_28 image, so kvik and each program it compiles run on glibc 2.28 or newer.
 runs:
   using: composite
   steps:
     - id: revision
       shell: bash
-      run: echo "sha=$(cat .kvik-revision)" >> "$GITHUB_OUTPUT"
+      run: |
+        echo "sha=$(cat .kvik-revision)" >> "$GITHUB_OUTPUT"
+        case "$RUNNER_OS" in
+          Linux) echo "platform=manylinux_2_28-$(uname -m)" >> "$GITHUB_OUTPUT" ;;
+          *) echo "platform=$RUNNER_OS-$(uname -m)" >> "$GITHUB_OUTPUT" ;;
+        esac
     - id: cache
       uses: actions/cache@v6
       with:
         path: ~/.kvik/bin
-        key: kvik-${{ steps.revision.outputs.sha }}-${{ env.ImageOS }}-${{ runner.arch }}
+        key: kvik-${{ steps.revision.outputs.sha }}-${{ steps.revision.outputs.platform }}
     - if: steps.cache.outputs.cache-hit != 'true'
       uses: actions/checkout@v7
       with:
@@ -21,9 +26,26 @@ runs:
       shell: bash
       working-directory: .kvik-source
       run: |
-        rustup toolchain install "$(sed -n 's/^rust = { version = "\([^"]*\)".*/\1/p' .mise.toml)" --profile minimal
-        rustup override set "$(sed -n 's/^rust = { version = "\([^"]*\)".*/\1/p' .mise.toml)"
-        cargo build --release --locked -p kvik-cli
+        toolchain=$(sed -n 's/^rust = { version = "\([^"]*\)".*/\1/p' .mise.toml)
+        if [ "$RUNNER_OS" = Linux ]; then
+          case "$(uname -m)" in
+            x86_64) image=quay.io/pypa/manylinux_2_28_x86_64:2026.12.09-1@sha256:0f9ea13290d1f6b5c77cffbade29e127b0b1905a240afa4d79a18f5276c1a08d ;;
+            aarch64) image=quay.io/pypa/manylinux_2_28_aarch64:2026.12.09-1@sha256:dfe4867a17a887bb249f5a293a001e063c4a2a28b063b1a3a6d72f479cada460 ;;
+          esac
+          docker run --rm -v "$PWD:/src" -w /src -e TOOLCHAIN="$toolchain" -e OWNER="$(id -u):$(id -g)" "$image" bash -c '
+            set -e
+            curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain "$TOOLCHAIN"
+            . "$HOME/.cargo/env"
+            cargo build --release --locked -p kvik-cli
+            chown -R "$OWNER" target'
+          newest=$(objdump -T target/release/kvik | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)
+          test "$(printf '%s\nGLIBC_2.28\n' "$newest" | sort -V | tail -n 1)" = GLIBC_2.28 \
+            || { echo "kvik needs $newest, above GLIBC_2.28" >&2; exit 1; }
+        else
+          rustup toolchain install "$toolchain" --profile minimal
+          rustup override set "$toolchain"
+          cargo build --release --locked -p kvik-cli
+        fi
         mkdir -p ~/.kvik/bin
         cp target/release/kvik ~/.kvik/bin/
     - shell: bash

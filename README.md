@@ -37,7 +37,7 @@ npx @shirabe-org/cli search 食べる
 
 Or download the archive for your platform from the
 [latest release](https://github.com/lostcoords/shirabe-cli/releases/latest) and check it against
-`SHA256SUMS`.
+`SHA256SUMS`. The Linux binaries need glibc 2.28 or newer.
 
 ## Commands
 
